@@ -8,8 +8,26 @@ M.tooltips = {}     -- "bag:slot" → tooltip data
 M.atlases = {}      -- atlas name → true when the client "has" it
 M.printed = {}
 
+local function AnimationGroup()
+    local group = { playing = false }
+    function group:SetLooping() end
+    function group:CreateAnimation()
+        local animation = {}
+        function animation:SetFromAlpha() end
+        function animation:SetToAlpha() end
+        function animation:SetDuration() end
+        function animation:SetSmoothing() end
+        return animation
+    end
+    function group:Play() self.playing = true end
+    function group:Stop() self.playing = false end
+    function group:IsPlaying() return self.playing end
+    return group
+end
+
 local function Texture()
     local t = { shown = true }
+    function t:CreateAnimationGroup() return AnimationGroup() end
     function t:SetPoint() end
     function t:ClearAllPoints() end
     function t:SetAllPoints() end
@@ -47,22 +65,7 @@ function M.Frame(width)
     function f:Click() self.scripts.OnClick(self, "LeftButton") end
     function f:SetAllPoints() end
     function f:SetClipsChildren(clip) self.clips = clip end
-    function f:CreateAnimationGroup()
-        local group = { playing = false }
-        function group:SetLooping() end
-        function group:CreateAnimation()
-            local animation = {}
-            function animation:SetFromAlpha() end
-            function animation:SetToAlpha() end
-            function animation:SetDuration() end
-            function animation:SetSmoothing() end
-            return animation
-        end
-        function group:Play() self.playing = true end
-        function group:Stop() self.playing = false end
-        function group:IsPlaying() return self.playing end
-        return group
-    end
+    function f:CreateAnimationGroup() return AnimationGroup() end
     function f:SetFrameLevel(level) self.level = level end
     function f:GetFrameLevel() return self.level end
     function f:SetAlpha(a) self.alpha = a end
@@ -97,7 +100,8 @@ function M.Install()
     _G.C_TooltipInfo = { GetBagItem = function(bag, slot) return M.tooltips[bag .. ":" .. slot] end }
     _G.C_Texture = { GetAtlasInfo = function(name) return M.atlases[name] and {} or nil end }
     _G.C_Timer = { After = function(_, fn) M.timer = fn end }
-    _G.CreateFrame = function() return M.Frame() end
+    M.framesCreated = 0
+    _G.CreateFrame = function() M.framesCreated = M.framesCreated + 1; return M.Frame() end
     _G.hooksecurefunc = function(target, name, hook)
         if type(target) == "string" then target, name, hook = _G, target, name end
         local original = target[name]

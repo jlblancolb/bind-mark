@@ -79,6 +79,8 @@ Colours: soulbound violet (0.68, 0.42, 1.00), was red, BoE/BoU gold (1.00, 0.80,
 - [x] **Lint:** first CI run found one long line in the probe; fixed (2026-12-05)
 - [x] **GitHub:** public repo https://github.com/jlblancolb/bind-mark, CI from RecipeScout (luacheck + tests + ZIP, attaches ZIP to releases tagged `v<version>`). gh's active account is the work one; use `GH_TOKEN=$(gh auth token -u jlblancolb)` (2026-12-05)
 - [x] **Fix 2: wash still stayed (maintainer, 2026-12-05):** likely Forever doesn't fire `MAIL_CLOSED`; now also closed by `PLAYER_INTERACTION_MANAGER_FRAME_HIDE` (MailInfo/Auctioneer/TradePartner) and `OnHide` of MailFrame/TradeFrame/AuctionFrame/AuctionHouseFrame; `/bm status` lists open trading windows (2026-12-05)
+- [x] **Fix 3: "BindMark has been blocked" using a scroll in combat (maintainer screenshot, 2026-12-05):** Bagnon's item buttons are protected; marks were frames anchored to them, created when Bagnon redrew a slot in combat. Marks are now textures on the button only (glow cropped by tex coords instead of a clipping frame, pulse animation on the texture); test asserts no frames are created (2026-12-05)
+- [ ] **Confirm in-game:** scroll/potion use in combat without the warning; marks still look the same (maintainer)
 - [ ] **Confirm the mailbox fix in-game** (maintainer; if it still stays, `/bm status` after closing shows which window BindMark thinks is open), then tag `v0.1.0` and publish the GitHub release
 - [ ] **Logo and description:** `media/icon.svg` → 512/400 px PNGs (a few candidates to pick from), `media/curseforge-description.md`
 - [ ] **Screenshots:** settings page with the preview, Bagnon bags with marks, bags at the mailbox with the red wash (maintainer takes them, agent crops)

@@ -53,8 +53,11 @@ Equal(ns.LoadSettings({ icons = true, borders = true, fade = "trading" }).icon, 
 BindMarkDB = ns.LoadSettings({})
 
 -- Soulbound in Bagnon, defaults: violet sparkle + glow, no line, no wash or fade outside trading.
+-- Marks are textures only: no frames on the (protected) item button, so marking works in combat.
 local soulbound = BagnonButton(Link(1), true)
+local framesBefore = M.framesCreated
 soulbound:UpdateBorder()
+Equal(M.framesCreated, framesBefore, "no frames created on the item button")
 local mark = soulbound.BindMark
 Equal(mark ~= nil, true, "soulbound marked")
 Equal(mark.state, "soulbound", "state")
@@ -64,7 +67,7 @@ Equal(mark.icon.blend, "ADD", "sparkle additive")
 Equal(mark.icon.vertex[1], 0.68, "sparkle tinted violet")
 Equal(mark.icon.w, 20, "sparkle size from button width")
 Equal(mark.glow.shown, true, "glow shown")
-Equal(mark.glow.w, 64, "glow size")
+Equal(math.floor(mark.glow.coords[1] * 1000 + 0.5), 209, "glow cropped to the button")
 Equal(mark.glow.vertex[3], 1.00, "glow violet")
 Equal(mark.pulse.playing, false, "glow not pulsing")
 Equal(mark.edges[1].shown, false, "no line border")

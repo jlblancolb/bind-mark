@@ -1,5 +1,5 @@
 -- Marks.lua: draws BindMark's own corner icon, edge (line or glow), trading wash and fade on an item button.
--- Only adds frames and textures of its own; never touches Blizzard's or Bagnon's regions.
+-- Only adds textures of its own; never touches Blizzard's or Bagnon's regions.
 local _, ns = ...
 
 local Marks = {}
@@ -32,7 +32,7 @@ Marks.ICONS = {
 Marks.EDGES = { line = true, glow = true, pulse = true, none = true }
 
 Marks.GLOW_FILE = "Interface\\Buttons\\UI-ActionButton-Border"
-Marks.GLOW_SCALE = 1.72 -- the ring in the glow texture sits on the button edge at this size (as on action buttons)
+Marks.GLOW_SCALE = 1.72 -- the glow ring sits on the button edge at this size (as on action buttons); we show the inside
 Marks.FADE_ALPHA = 0.35
 Marks.WASH = { 0.95, 0.10, 0.10, 0.45 } -- trading: soulbound can't go here
 Marks.BORDER = 2
@@ -64,37 +64,31 @@ local function SetIcon(texture, style, state)
     end
 end
 
+-- Everything is a texture on the button itself, never a frame: item buttons are protected (Bagnon uses
+-- Blizzard's secure item template), and creating or anchoring frames on them in combat is blocked.
+-- Textures can be added and changed at any time, as Bagnon does with its own overlays.
 local function Create(button)
     local mark = { edges = {} }
-    local level = button:GetFrameLevel()
 
-    -- Lowest: the trading wash, above the button's own art so Blizzard/Bagnon overlays never cover it.
-    local holder = CreateFrame("Frame", nil, button)
-    holder:SetAllPoints(button)
-    holder:SetFrameLevel(level + 2)
-    mark.holder = holder
-    local wash = holder:CreateTexture(nil, "OVERLAY", nil, 1)
+    -- Trading wash over the item icon, under the glow, line and corner icon.
+    local wash = button:CreateTexture(nil, "OVERLAY", nil, 3)
     wash:SetAllPoints(button)
     wash:SetColorTexture(Marks.WASH[1], Marks.WASH[2], Marks.WASH[3], Marks.WASH[4])
     wash:Hide()
     mark.wash = wash
 
-    -- Glow: clipped to the button so it shines inward and never spills onto neighbouring slots.
-    local clip = CreateFrame("Frame", nil, holder)
-    clip:SetAllPoints(button)
-    clip:SetFrameLevel(level + 3)
-    if clip.SetClipsChildren then clip:SetClipsChildren(true) end
-    local glowFrame = CreateFrame("Frame", nil, clip)
-    glowFrame:SetAllPoints(button)
-    glowFrame:SetFrameLevel(level + 4)
-    local glow = glowFrame:CreateTexture(nil, "OVERLAY")
+    -- Glow: only the inner part of the glow texture, cropped to the button, so it shines inward and
+    -- never spills onto neighbouring slots.
+    local glow = button:CreateTexture(nil, "OVERLAY", nil, 4)
+    glow:SetAllPoints(button)
     glow:SetTexture(Marks.GLOW_FILE)
+    local crop = 0.5 - 0.5 / Marks.GLOW_SCALE
+    glow:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
     glow:SetBlendMode("ADD")
-    glow:SetPoint("CENTER", button, "CENTER")
     glow:Hide()
     mark.glow = glow
-    if glowFrame.CreateAnimationGroup then
-        local pulse = glowFrame:CreateAnimationGroup()
+    if glow.CreateAnimationGroup then
+        local pulse = glow:CreateAnimationGroup()
         pulse:SetLooping("BOUNCE")
         local fade = pulse:CreateAnimation("Alpha")
         fade:SetFromAlpha(1)
@@ -104,13 +98,6 @@ local function Create(button)
         mark.pulse = pulse
     end
 
-    -- Top: line border and corner icon.
-    local top = CreateFrame("Frame", nil, holder)
-    top:SetAllPoints(button)
-    top:SetFrameLevel(level + 5)
-    local icon = top:CreateTexture(nil, "OVERLAY", nil, 6)
-    mark.icon = icon
-
     local size = Marks.BORDER
     local points = {
         { "TOPLEFT", "TOPRIGHT", nil, size },
@@ -119,12 +106,14 @@ local function Create(button)
         { "TOPRIGHT", "BOTTOMRIGHT", size, nil },
     }
     for index, point in ipairs(points) do
-        local edge = top:CreateTexture(nil, "OVERLAY", nil, 5)
+        local edge = button:CreateTexture(nil, "OVERLAY", nil, 5)
         edge:SetPoint(point[1], button, point[1])
         edge:SetPoint(point[2], button, point[2])
         if point[3] then edge:SetWidth(point[3]) else edge:SetHeight(point[4]) end
         mark.edges[index] = edge
     end
+
+    mark.icon = button:CreateTexture(nil, "OVERLAY", nil, 7)
     button.BindMark = mark
     return mark
 end
@@ -192,10 +181,7 @@ function Marks.Apply(button, state, settings, effects, baseAlpha)
         end
         mark.icon:SetShown(iconStyle.size ~= nil)
         for _, edge in ipairs(mark.edges) do edge:SetShown(settings.edge == "line") end
-        local glowing = settings.edge == "glow" or settings.edge == "pulse"
-        local glowSize = math.floor(width * Marks.GLOW_SCALE + 0.5)
-        mark.glow:SetSize(glowSize, glowSize)
-        mark.glow:SetShown(glowing)
+        mark.glow:SetShown(settings.edge == "glow" or settings.edge == "pulse")
         SetPulse(mark, settings.edge == "pulse")
     else
         HideMarks(mark)
