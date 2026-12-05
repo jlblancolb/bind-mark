@@ -72,13 +72,18 @@ function M.Frame(width)
     function f:GetID() return self.id or 0 end
     function f:RegisterEvent(event) self.events[event] = true end
     function f:SetScript(name, fn) self.scripts[name] = fn end
+    function f:HookScript(name, fn)
+        local old = self.scripts[name]
+        self.scripts[name] = function(...) if old then old(...) end fn(...) end
+    end
     return f
 end
 
 function M.Install()
     _G.issecretvalue = function(value) return type(value) == "table" and value.secret == true end
     _G.Enum = { ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3, Quest = 4, ToWoWAccount = 7,
-        ToBnetAccount = 8, ToBnetAccountUntilEquipped = 9 } }
+        ToBnetAccount = 8, ToBnetAccountUntilEquipped = 9 },
+        PlayerInteractionType = { TradePartner = 1, MailInfo = 17, Auctioneer = 21 } }
     _G.C_Item = {
         GetItemInfo = function(link)
             local bindType = M.items[link]

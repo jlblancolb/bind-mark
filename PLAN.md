@@ -78,7 +78,8 @@ Colours: soulbound violet (0.68, 0.42, 1.00), was red, BoE/BoU gold (1.00, 0.80,
 - [x] **Fix: red wash stayed after closing the mailbox:** bags close with the mailbox, and hidden buttons weren't refreshed; now their wash/fade update directly (`Marks.UpdateEffects`), test added (2026-12-05)
 - [x] **Lint:** first CI run found one long line in the probe; fixed (2026-12-05)
 - [x] **GitHub:** public repo https://github.com/jlblancolb/bind-mark, CI from RecipeScout (luacheck + tests + ZIP, attaches ZIP to releases tagged `v<version>`). gh's active account is the work one; use `GH_TOKEN=$(gh auth token -u jlblancolb)` (2026-12-05)
-- [ ] **Confirm the mailbox fix in-game** (maintainer), then tag `v0.1.0` and publish the GitHub release
+- [x] **Fix 2: wash still stayed (maintainer, 2026-12-05):** likely Forever doesn't fire `MAIL_CLOSED`; now also closed by `PLAYER_INTERACTION_MANAGER_FRAME_HIDE` (MailInfo/Auctioneer/TradePartner) and `OnHide` of MailFrame/TradeFrame/AuctionFrame/AuctionHouseFrame; `/bm status` lists open trading windows (2026-12-05)
+- [ ] **Confirm the mailbox fix in-game** (maintainer; if it still stays, `/bm status` after closing shows which window BindMark thinks is open), then tag `v0.1.0` and publish the GitHub release
 - [ ] **Logo and description:** `media/icon.svg` → 512/400 px PNGs (a few candidates to pick from), `media/curseforge-description.md`
 - [ ] **Screenshots:** settings page with the preview, Bagnon bags with marks, bags at the mailbox with the red wash (maintainer takes them, agent crops)
 - [ ] **CurseForge project:** create it, then add the GitHub webhook to `curseforge.com/api/projects/<id>/package` with the same account API token as the other addons (maintainer)

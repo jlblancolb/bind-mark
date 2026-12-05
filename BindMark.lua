@@ -176,11 +176,46 @@ end
 
 -- Events ------------------------------------------------------------------------------------------
 
+-- A trading window counts as open from its SHOW until any of three signals says it closed: its CLOSED
+-- event, the interaction manager's HIDE (newer clients may skip the old CLOSED events), or its frame hiding.
 local TRADING_EVENTS = {
     AUCTION_HOUSE_SHOW = { "auction", true }, AUCTION_HOUSE_CLOSED = { "auction", nil },
     TRADE_SHOW = { "trade", true }, TRADE_CLOSED = { "trade", nil },
     MAIL_SHOW = { "mail", true }, MAIL_CLOSED = { "mail", nil },
 }
+local TRADING_FRAMES = { MailFrame = "mail", TradeFrame = "trade", AuctionFrame = "auction",
+    AuctionHouseFrame = "auction" }
+
+local function SetTrading(key, open)
+    open = open or nil
+    if trading[key] == open then return end
+    local wasOpen = next(trading) ~= nil
+    trading[key] = open
+    if (next(trading) ~= nil) ~= wasOpen then ns.RefreshAll() end
+end
+ns.SetTrading = SetTrading
+
+-- Enum.PlayerInteractionType value → trading key, where the client has it.
+local INTERACTIONS = {}
+do
+    local types = Enum and Enum.PlayerInteractionType
+    if types then
+        for name, key in pairs({ MailInfo = "mail", Auctioneer = "auction", TradePartner = "trade" }) do
+            if types[name] then INTERACTIONS[types[name]] = key end
+        end
+    end
+end
+
+local hookedTradingFrames = {}
+function ns.HookTradingFrames()
+    for name, key in pairs(TRADING_FRAMES) do
+        local frame = _G[name]
+        if type(frame) == "table" and not hookedTradingFrames[name] and type(frame.HookScript) == "function" then
+            hookedTradingFrames[name] = true
+            frame:HookScript("OnHide", function() SetTrading(key, nil) end)
+        end
+    end
+end
 
 local events = CreateFrame("Frame")
 ns.eventFrame = events
@@ -189,6 +224,8 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 for event in pairs(TRADING_EVENTS) do pcall(events.RegisterEvent, events, event) end
+pcall(events.RegisterEvent, events, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
+pcall(events.RegisterEvent, events, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
 
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
@@ -198,18 +235,19 @@ events:SetScript("OnEvent", function(_, event, arg1)
             if ns.CreateSettings then ns.CreateSettings() end
         end
         ns.HookBagnon() -- Bagnon may load before or after us
+        ns.HookTradingFrames() -- the auction house UI loads on demand
     elseif event == "PLAYER_LOGIN" then
         ns.HookBagnon()
         ns.HookBlizzard()
+        ns.HookTradingFrames()
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         QueueRetry()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if ns.AfterCombat then ns.AfterCombat() end
     elseif TRADING_EVENTS[event] then
-        local entry = TRADING_EVENTS[event]
-        local wasOpen = next(trading) ~= nil
-        trading[entry[1]] = entry[2]
-        if (next(trading) ~= nil) ~= wasOpen then ns.RefreshAll() end
+        SetTrading(TRADING_EVENTS[event][1], TRADING_EVENTS[event][2])
+    elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
+        if INTERACTIONS[arg1] then SetTrading(INTERACTIONS[arg1], event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW") end
     end
 end)
 
@@ -230,6 +268,10 @@ local function Status()
         marks[#marks + 1] = STATE_NAMES[key] .. " " .. OnOff(settings.show[key])
     end
     Print("marks: " .. table.concat(marks, ", "))
+    local open = {}
+    for key in pairs(trading) do open[#open + 1] = key end
+    table.sort(open)
+    Print("open trading windows: " .. (#open > 0 and table.concat(open, ", ") or "none"))
 end
 ns.Status = Status
 
