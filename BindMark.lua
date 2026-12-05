@@ -166,7 +166,11 @@ end
 
 function ns.RefreshAll()
     for button, refresh in pairs(buttons) do
-        if button:IsVisible() then pcall(refresh, button) end
+        if button:IsVisible() then
+            pcall(refresh, button)
+        elseif settings then
+            Marks.UpdateEffects(button, settings, ns.SoulboundEffects()) -- bags closed with the mailbox
+        end
     end
 end
 

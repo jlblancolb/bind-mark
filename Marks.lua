@@ -146,6 +146,17 @@ local function HideMarks(mark)
     mark.state, mark.look = nil, nil
 end
 
+-- Shows or hides the trading wash and the fade. Only touches alpha when fading now or undoing our own
+-- fade; the base alpha belongs to the bag addon (Bagnon's search fade).
+local function SetEffects(button, mark, fadeNow, washNow, baseAlpha)
+    mark.wash:SetShown(washNow or false)
+    baseAlpha = baseAlpha or 1
+    if fadeNow or mark.faded then
+        button:SetAlpha(baseAlpha * (fadeNow and Marks.FADE_ALPHA or 1))
+    end
+    mark.faded, mark.baseAlpha = fadeNow, baseAlpha
+end
+
 -- Applies state (or nil) to button.
 -- settings: { enabled, icon = style, edge = "line"|"glow"|"pulse"|"none", show = { soulbound = true, ... } }.
 -- effects: { fade = bool, wash = bool } for this button (soulbound at a trading window, or always fading).
@@ -190,11 +201,16 @@ function Marks.Apply(button, state, settings, effects, baseAlpha)
         HideMarks(mark)
     end
 
-    mark.wash:SetShown(washNow or false)
+    mark.soulbound = state == "soulbound"
+    SetEffects(button, mark, fadeNow, washNow, baseAlpha)
+end
 
-    -- Only touch alpha when fading now or undoing our own fade; the base alpha belongs to the bag addon.
-    if fadeNow or mark.faded then
-        button:SetAlpha((baseAlpha or 1) * (fadeNow and Marks.FADE_ALPHA or 1))
-    end
-    mark.faded = fadeNow
+-- Updates only the wash and fade of a button already marked, without asking the bag addon again:
+-- for buttons that are hidden now (bags close with the mailbox) and would otherwise keep a stale wash.
+function Marks.UpdateEffects(button, settings, effects)
+    local mark = button.BindMark
+    if not mark then return end
+    effects = mark.soulbound and effects or {}
+    SetEffects(button, mark, settings.enabled and effects.fade and true or nil,
+        settings.enabled and effects.wash and true or nil, mark.baseAlpha)
 end

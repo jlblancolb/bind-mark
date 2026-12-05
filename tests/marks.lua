@@ -146,6 +146,17 @@ Equal(soulbound.alpha, 1, "red only: no fade")
 Equal(boe.BindMark.wash.shown, false, "boe not washed")
 OnEvent(nil, "MAIL_CLOSED")
 Equal(soulbound.BindMark.wash.shown, false, "wash gone after mail")
+-- Bags close together with the mailbox: hidden buttons lose the wash (and fade) too.
+ns.Command("trading both")
+OnEvent(nil, "MAIL_SHOW")
+Equal(soulbound.alpha, 0.35, "faded at mail")
+soulbound.visible, boe.visible = false, false
+OnEvent(nil, "MAIL_CLOSED")
+Equal(soulbound.BindMark.wash.shown, false, "hidden button: wash gone after mail")
+Equal(soulbound.alpha, 1, "hidden button: fade undone")
+Equal(boe.BindMark.wash.shown, false, "hidden boe untouched")
+soulbound.visible, boe.visible = true, true
+ns.Command("trading red")
 -- Wash works with soulbound marks hidden too.
 ns.Command("soulbound")
 OnEvent(nil, "TRADE_SHOW")
@@ -185,10 +196,10 @@ OnEvent(nil, "TRADE_CLOSED")
 soulbound.searched = true
 soulbound:UpdateBorder()
 
--- Hidden buttons aren't refreshed.
+-- Hidden buttons aren't redrawn by the bag addon, but their fade still follows.
 soulbound.visible = false
 ns.Command("fade")
-Equal(soulbound.alpha, 1, "hidden button left alone")
+Equal(soulbound.alpha, 0.35, "hidden button: fade follows")
 soulbound.visible = true
 ns.RefreshAll()
 Equal(soulbound.alpha, 0.35, "fade always")

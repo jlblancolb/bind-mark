@@ -213,7 +213,8 @@ end
 
 local function ScanBlizzard(db)
     local names = {
-        "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame_Update", "ContainerFrameUtil_EnumerateContainerFrames",
+        "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame_Update",
+        "ContainerFrameUtil_EnumerateContainerFrames",
         "ContainerFrameItemButtonMixin", "ContainerFrameMixin", "BankFrame", "BankPanel", "BankFrameItemButton_Update",
         "LootFrame", "LootButton1", "LootFrame_UpdateButton", "MerchantFrame", "PaperDollItemSlotButton_Update",
         "SetItemButtonQuality", "Syndicator", "Baganator", "AdiBags", "ArkInventory",

@@ -75,6 +75,8 @@ Colours: soulbound violet (0.68, 0.42, 1.00), was red, BoE/BoU gold (1.00, 0.80,
 
 ## 5. Release
 
-- [ ] **Lint:** luacheck isn't installed locally; first run happens in CI, fix any warnings
-- [ ] **GitHub:** `git init`, public repo `jlblancolb/bind-mark`, CI (luacheck + tests + ZIP)
+- [x] **Fix: red wash stayed after closing the mailbox:** bags close with the mailbox, and hidden buttons weren't refreshed; now their wash/fade update directly (`Marks.UpdateEffects`), test added (2026-12-05)
+- [x] **Lint:** first CI run found one long line in the probe; fixed (2026-12-05)
+- [x] **GitHub:** public repo https://github.com/jlblancolb/bind-mark, CI from RecipeScout (luacheck + tests + ZIP, attaches ZIP to releases tagged `v<version>`). gh's active account is the work one; use `GH_TOKEN=$(gh auth token -u jlblancolb)` (2026-12-05)
+- [ ] **Confirm the mailbox fix in-game** (maintainer), then tag `v0.1.0` and publish the GitHub release
 - [ ] **CurseForge:** project, logo, description, screenshots, webhook auto-upload by tag
