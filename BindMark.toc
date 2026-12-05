@@ -1,0 +1,16 @@
+## Interface: 11509, 16001
+## Title: BindMark
+## Notes: Marks soulbound, Bind on Equip and account-bound items in your bags with a corner icon and a glow.
+## Author: jlblancolb
+## Version: 0.1.0
+## IconTexture: Interface\Icons\INV_Misc_Bag_08
+## SavedVariables: BindMarkDB
+## OptionalDeps: Bagnon
+## AddonCompartmentFunc: BindMark_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: BindMark_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: BindMark_OnAddonCompartmentLeave
+
+Bind.lua
+Marks.lua
+BindMark.lua
+Options.lua

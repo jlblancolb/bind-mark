@@ -1,0 +1,9 @@
+## Interface: 11509, 16001
+## Title: BindMark Probe
+## Notes: Throwaway test: what the game tells addons about bind status, and how Bagnon builds its buttons.
+## Author: jlblancolb
+## Version: 0.0.1-probe
+## SavedVariables: BMProbeDB
+## OptionalDeps: Bagnon
+
+BMProbe.lua
