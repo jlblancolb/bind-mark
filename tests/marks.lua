@@ -13,7 +13,10 @@ M.atlases["coin-gold"] = true
 -- A fake Bagnon: class table with UpdateBorder that sets alpha like the real one (search fade).
 local Item = {}
 Item.__index = Item
-function Item:UpdateBorder() self:SetAlpha(self.searched and 1 or 0.3) end
+function Item:UpdateBorder()
+    self.bagnonUpdates = (self.bagnonUpdates or 0) + 1
+    self:SetAlpha(self.searched and 1 or 0.3)
+end
 function Item:IsCached() return self.cached end
 _G.Bagnon = { Item = Item }
 
@@ -213,8 +216,10 @@ Equal(soulbound.alpha, 1, "restored")
 soulbound.searched = false
 soulbound:UpdateBorder()
 Equal(soulbound.alpha, 0.3, "Bagnon search fade kept")
+local bagnonUpdates = soulbound.bagnonUpdates
 OnEvent(nil, "TRADE_SHOW")
 Equal(soulbound.alpha, 0.3 * 0.35, "search and soulbound fade multiply")
+Equal(soulbound.bagnonUpdates, bagnonUpdates, "refresh never runs Bagnon's own update (taint)")
 OnEvent(nil, "TRADE_CLOSED")
 soulbound.searched = true
 soulbound:UpdateBorder()
@@ -285,5 +290,16 @@ ns.Command("trading red")
 OnEvent(nil, "MAIL_SHOW")
 Equal(itemButton.BindMark.wash.shown, true, "blizzard washed at mail")
 OnEvent(nil, "MAIL_CLOSED")
+
+-- Blocked actions blamed on BindMark are recorded, others ignored; /bm status shows the last one.
+_G.InCombatLockdown = function() return true end
+OnEvent(nil, "ADDON_ACTION_BLOCKED", "OtherAddon", "CastSpell")
+Equal(BindMarkDB.blocked, nil, "other addons ignored")
+OnEvent(nil, "ADDON_ACTION_FORBIDDEN", "BindMark", "UseContainerItem()")
+Equal(BindMarkDB.blocked[1]:find("forbidden UseContainerItem%(%) in combat") ~= nil, true, "recorded")
+for _ = 1, 12 do OnEvent(nil, "ADDON_ACTION_BLOCKED", "BindMark", "x") end
+Equal(#BindMarkDB.blocked, 10, "keeps the last ten")
+ns.Command("status")
+Equal(M.printed[#M.printed]:find("last blocked action") ~= nil, true, "status shows it")
 
 print("marks: ok")

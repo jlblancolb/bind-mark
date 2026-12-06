@@ -93,8 +93,16 @@ local function BagnonItem(button)
     return { link = info.hyperlink, isBound = info.isBound, bag = button.bag, slot = button:GetID() }
 end
 
+-- Redraws only our marks from Bagnon's last item info, without running Bagnon's code: running another
+-- addon's update from our own code (a timer, an event) taints whatever it writes on the secure item
+-- button, and the game then blocks using that item and blames BindMark.
+local function RefreshBagnonButton(button)
+    local mark = button.BindMark
+    ns.Decorate(button, BagnonItem(button), mark and mark.baseAlpha or button:GetAlpha())
+end
+
 local function UpdateBagnonButton(button)
-    buttons[button] = button.UpdateBorder
+    buttons[button] = RefreshBagnonButton
     ns.Decorate(button, BagnonItem(button), button:GetAlpha())
 end
 
@@ -223,11 +231,27 @@ events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
+pcall(events.RegisterEvent, events, "ADDON_ACTION_BLOCKED")
+pcall(events.RegisterEvent, events, "ADDON_ACTION_FORBIDDEN")
 for event in pairs(TRADING_EVENTS) do pcall(events.RegisterEvent, events, event) end
 pcall(events.RegisterEvent, events, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
 pcall(events.RegisterEvent, events, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
 
-events:SetScript("OnEvent", function(_, event, arg1)
+-- Keeps the last few actions the game blocked and blamed on BindMark, for /bm status and bug reports.
+function ns.RecordBlocked(event, action)
+    if not settings then return end
+    settings.blocked = type(settings.blocked) == "table" and settings.blocked or {}
+    local list = settings.blocked
+    local open = {}
+    for key in pairs(trading) do open[#open + 1] = key end
+    table.insert(list, 1, string.format("%s %s %s%s%s", date and date("%Y-%m-%d %H:%M:%S") or "?",
+        event == "ADDON_ACTION_FORBIDDEN" and "forbidden" or "blocked", tostring(action),
+        InCombatLockdown and InCombatLockdown() and " in combat" or "",
+        #open > 0 and (" at " .. table.concat(open, ", ")) or ""))
+    while #list > 10 do table.remove(list) end
+end
+
+events:SetScript("OnEvent", function(_, event, arg1, ...)
     if event == "ADDON_LOADED" then
         if arg1 == addonName then
             BindMarkDB = ns.LoadSettings(BindMarkDB)
@@ -244,6 +268,8 @@ events:SetScript("OnEvent", function(_, event, arg1)
         QueueRetry()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if ns.AfterCombat then ns.AfterCombat() end
+    elseif event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
+        if arg1 == addonName then ns.RecordBlocked(event, (...)) end
     elseif TRADING_EVENTS[event] then
         SetTrading(TRADING_EVENTS[event][1], TRADING_EVENTS[event][2])
     elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
@@ -272,6 +298,9 @@ local function Status()
     for key in pairs(trading) do open[#open + 1] = key end
     table.sort(open)
     Print("open trading windows: " .. (#open > 0 and table.concat(open, ", ") or "none"))
+    if type(settings.blocked) == "table" and settings.blocked[1] then
+        Print("|cffff8040last blocked action:|r " .. settings.blocked[1] .. " (" .. #settings.blocked .. " recorded)")
+    end
 end
 ns.Status = Status
 

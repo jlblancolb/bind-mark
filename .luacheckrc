@@ -14,7 +14,8 @@ files["Bind.lua"] = { read_globals = wow }
 files["Marks.lua"] = { read_globals = wow }
 files["BindMark.lua"] = {
     globals = { "BindMarkDB", "SLASH_BINDMARK1", "SLASH_BINDMARK2", "SlashCmdList" },
-    read_globals = { "ContainerFrameUtil_EnumerateContainerFrames", "ContainerFrame_Update", unpack(wow) },
+    read_globals = { "ContainerFrameUtil_EnumerateContainerFrames", "ContainerFrame_Update", "InCombatLockdown",
+        "date", unpack(wow) },
 }
 files["Options.lua"] = {
     globals = { "BindMark_OnAddonCompartmentClick", "BindMark_OnAddonCompartmentEnter",
