@@ -66,6 +66,8 @@ Colours: soulbound violet (0.68, 0.42, 1.00), was red, BoE/BoU gold (1.00, 0.80,
 - [ ] **Merchant buyback:** decide if buyback rows need marks
 - [ ] **Character panel:** skipped; equipped items are always bound, so marks there add nothing
 
+- [x] **Item locking: dropped (2026-12-06):** maintainer uses Polestar, whose QoL "keep" mark (Ctrl+Alt-click) already covers it: never sold/deleted by Polestar, warns in chat at a merchant. Polestar draws its lock bottom-left in Blizzard bags, Baganator, BagSmith (top-right in EllesmereUI), not in Bagnon; BindMark's icon is top-right, so no overlap
+
 ## 4. Settings
 
 - [x] **Options page:** `Options.lua`, one canvas page on every client (native vertical layout has no room for a preview): live preview of 5 sample items, button rows for icon / edge / trading look, checkboxes for enable, fade everywhere, the four kinds; addon compartment (left settings, right on/off); `/bm` opens it, `/bm status|help`. `tests/options.lua` passes, installed (2026-12-05)
