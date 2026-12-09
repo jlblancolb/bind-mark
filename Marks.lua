@@ -5,6 +5,11 @@ local _, ns = ...
 local Marks = {}
 ns.Marks = Marks
 
+-- Our marks by button, kept here: nothing is ever written into a button's own table (Blizzard's and
+-- Bagnon's item buttons are secure templates; values an addon writes there can taint the game's code).
+local marks = setmetatable({}, { __mode = "k" })
+function Marks.Of(button) return marks[button] end
+
 -- Colour of each state.
 Marks.COLORS = {
     soulbound = { 0.68, 0.42, 1.00 }, -- violet "soul"
@@ -114,7 +119,7 @@ local function Create(button)
     end
 
     mark.icon = button:CreateTexture(nil, "OVERLAY", nil, 7)
-    button.BindMark = mark
+    marks[button] = mark
     return mark
 end
 
@@ -152,7 +157,7 @@ end
 -- baseAlpha: the alpha the button had before us (Bagnon sets it for its search), default 1.
 function Marks.Apply(button, state, settings, effects, baseAlpha)
     effects = effects or {}
-    local mark = button.BindMark
+    local mark = marks[button]
     local wanted = settings.enabled and state and settings.show[state] and Marks.COLORS[state]
     local fadeNow = settings.enabled and effects.fade and true or nil
     local washNow = settings.enabled and effects.wash and true or nil
@@ -194,7 +199,7 @@ end
 -- Updates only the wash and fade of a button already marked, without asking the bag addon again:
 -- for buttons that are hidden now (bags close with the mailbox) and would otherwise keep a stale wash.
 function Marks.UpdateEffects(button, settings, effects)
-    local mark = button.BindMark
+    local mark = marks[button]
     if not mark then return end
     effects = mark.soulbound and effects or {}
     SetEffects(button, mark, settings.enabled and effects.fade and true or nil,

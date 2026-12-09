@@ -28,6 +28,7 @@ local function BagnonButton(link, isBound, cached)
 end
 
 local ns = M.Load({ "Bind.lua", "Marks.lua", "BindMark.lua" })
+local Marks = ns.Marks
 local OnEvent = ns.eventFrame.scripts.OnEvent
 OnEvent(nil, "ADDON_LOADED", "BindMark")
 Equal(type(BindMarkDB), "table", "saved settings created")
@@ -58,10 +59,19 @@ BindMarkDB = ns.LoadSettings({})
 -- Soulbound in Bagnon, defaults: violet sparkle + glow, no line, no wash or fade outside trading.
 -- Marks are textures only: no frames on the (protected) item button, so marking works in combat.
 local soulbound = BagnonButton(Link(1), true)
+-- Fields the mocks keep for themselves: a texture count, Bagnon's update count.
+local MOCK_FIELDS = { textures = true, bagnonUpdates = true }
+local function Fields(button)
+    local count = 0
+    for key in pairs(button) do if not MOCK_FIELDS[key] then count = count + 1 end end
+    return count
+end
+local fieldsBefore = Fields(soulbound)
 local framesBefore = M.framesCreated
 soulbound:UpdateBorder()
 Equal(M.framesCreated, framesBefore, "no frames created on the item button")
-local mark = soulbound.BindMark
+Equal(Fields(soulbound), fieldsBefore, "nothing written into the button's table")
+local mark = Marks.Of(soulbound)
 Equal(mark ~= nil, true, "soulbound marked")
 Equal(mark.state, "soulbound", "state")
 Equal(mark.icon.shown, true, "icon shown")
@@ -110,65 +120,65 @@ ns.Command("edge glow")
 -- BoE uses the atlas when the client has it (lock and shard styles); sparkle is tinted gold.
 local boe = BagnonButton(Link(2), false)
 boe:UpdateBorder()
-Equal(boe.BindMark.state, "boe", "boe state")
-Equal(boe.BindMark.icon.vertex[2], 0.80, "boe sparkle gold")
+Equal(Marks.Of(boe).state, "boe", "boe state")
+Equal(Marks.Of(boe).icon.vertex[2], 0.80, "boe sparkle gold")
 ns.Command("icon shard")
-Equal(boe.BindMark.icon.atlas, "coin-gold", "boe atlas with shard style")
+Equal(Marks.Of(boe).icon.atlas, "coin-gold", "boe atlas with shard style")
 ns.Command("icon sparkle")
 
 -- Nothing to mark: no frames created at all.
 local plain = BagnonButton(Link(4), false)
 plain:UpdateBorder()
-Equal(plain.BindMark, nil, "plain item untouched")
+Equal(Marks.Of(plain), nil, "plain item untouched")
 
 -- Account.
 local account = BagnonButton(Link(7), true)
 account:UpdateBorder()
-Equal(account.BindMark.state, "account", "account state")
+Equal(Marks.Of(account).state, "account", "account state")
 
 -- Offline Bagnon view: isBound is ignored, BoP still marked, BoE not.
 local offlineBoE = BagnonButton(Link(2), false, true)
 offlineBoE:UpdateBorder()
-Equal(offlineBoE.BindMark, nil, "offline BoE unmarked")
+Equal(Marks.Of(offlineBoE), nil, "offline BoE unmarked")
 local offlineBoP = BagnonButton(Link(1), nil, true)
 offlineBoP:UpdateBorder()
-Equal(offlineBoP.BindMark.state, "soulbound", "offline BoP marked")
+Equal(Marks.Of(offlineBoP).state, "soulbound", "offline BoP marked")
 
 -- Item reused for another item: marks follow.
 soulbound.info = { itemID = 2, hyperlink = Link(2), isBound = false }
 soulbound:UpdateBorder()
-Equal(soulbound.BindMark.state, "boe", "reused button")
+Equal(Marks.Of(soulbound).state, "boe", "reused button")
 soulbound.info = { }
 soulbound:UpdateBorder()
-Equal(soulbound.BindMark.icon.shown, false, "empty slot hides icon")
-Equal(soulbound.BindMark.edges[1].shown, false, "empty slot hides border")
+Equal(Marks.Of(soulbound).icon.shown, false, "empty slot hides icon")
+Equal(Marks.Of(soulbound).edges[1].shown, false, "empty slot hides border")
 soulbound.info = { itemID = 1, hyperlink = Link(1), isBound = true }
 soulbound:UpdateBorder()
 
 -- Default trading look: red wash on soulbound at the mailbox, no fade; BoE untouched.
 OnEvent(nil, "MAIL_SHOW")
-Equal(soulbound.BindMark.wash.shown, true, "soulbound washed at mail")
+Equal(Marks.Of(soulbound).wash.shown, true, "soulbound washed at mail")
 Equal(soulbound.alpha, 1, "red only: no fade")
-Equal(boe.BindMark.wash.shown, false, "boe not washed")
+Equal(Marks.Of(boe).wash.shown, false, "boe not washed")
 OnEvent(nil, "MAIL_CLOSED")
-Equal(soulbound.BindMark.wash.shown, false, "wash gone after mail")
+Equal(Marks.Of(soulbound).wash.shown, false, "wash gone after mail")
 -- No MAIL_CLOSED (newer clients): the interaction manager's HIDE closes it, or MailFrame hiding.
 OnEvent(nil, "MAIL_SHOW")
-Equal(soulbound.BindMark.wash.shown, true, "washed at mail")
+Equal(Marks.Of(soulbound).wash.shown, true, "washed at mail")
 OnEvent(nil, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 17)
-Equal(soulbound.BindMark.wash.shown, false, "interaction HIDE closes mail")
+Equal(Marks.Of(soulbound).wash.shown, false, "interaction HIDE closes mail")
 OnEvent(nil, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 21)
-Equal(soulbound.BindMark.wash.shown, true, "interaction SHOW opens the auction house")
+Equal(Marks.Of(soulbound).wash.shown, true, "interaction SHOW opens the auction house")
 OnEvent(nil, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 5)
-Equal(soulbound.BindMark.wash.shown, true, "other interactions ignored")
+Equal(Marks.Of(soulbound).wash.shown, true, "other interactions ignored")
 OnEvent(nil, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 21)
-Equal(soulbound.BindMark.wash.shown, false, "auction closed")
+Equal(Marks.Of(soulbound).wash.shown, false, "auction closed")
 _G.MailFrame = M.Frame()
 ns.HookTradingFrames()
 ns.HookTradingFrames()
 OnEvent(nil, "MAIL_SHOW")
 MailFrame.scripts.OnHide(MailFrame)
-Equal(soulbound.BindMark.wash.shown, false, "MailFrame hiding closes mail")
+Equal(Marks.Of(soulbound).wash.shown, false, "MailFrame hiding closes mail")
 ns.Command("status")
 Equal(M.printed[#M.printed], "|cffd9b84aBindMark|r open trading windows: none", "status lists open windows")
 
@@ -178,26 +188,26 @@ OnEvent(nil, "MAIL_SHOW")
 Equal(soulbound.alpha, 0.35, "faded at mail")
 soulbound.visible, boe.visible = false, false
 OnEvent(nil, "MAIL_CLOSED")
-Equal(soulbound.BindMark.wash.shown, false, "hidden button: wash gone after mail")
+Equal(Marks.Of(soulbound).wash.shown, false, "hidden button: wash gone after mail")
 Equal(soulbound.alpha, 1, "hidden button: fade undone")
-Equal(boe.BindMark.wash.shown, false, "hidden boe untouched")
+Equal(Marks.Of(boe).wash.shown, false, "hidden boe untouched")
 soulbound.visible, boe.visible = true, true
 ns.Command("trading red")
 -- Wash works with soulbound marks hidden too.
 ns.Command("soulbound")
 OnEvent(nil, "TRADE_SHOW")
-Equal(soulbound.BindMark.wash.shown, true, "washed with marks off")
-Equal(soulbound.BindMark.icon.shown, false, "marks still off")
+Equal(Marks.Of(soulbound).wash.shown, true, "washed with marks off")
+Equal(Marks.Of(soulbound).icon.shown, false, "marks still off")
 OnEvent(nil, "TRADE_CLOSED")
 ns.Command("soulbound")
 ns.Command("trading both")
 OnEvent(nil, "AUCTION_HOUSE_SHOW")
-Equal(soulbound.BindMark.wash.shown, true, "both: wash")
+Equal(Marks.Of(soulbound).wash.shown, true, "both: wash")
 Equal(soulbound.alpha, 0.35, "both: fade")
 OnEvent(nil, "AUCTION_HOUSE_CLOSED")
 ns.Command("trading off")
 OnEvent(nil, "MAIL_SHOW")
-Equal(soulbound.BindMark.wash.shown, false, "off: no wash")
+Equal(Marks.Of(soulbound).wash.shown, false, "off: no wash")
 Equal(soulbound.alpha, 1, "off: no fade")
 OnEvent(nil, "MAIL_CLOSED")
 ns.Command("trading bogus")
@@ -237,15 +247,15 @@ Equal(soulbound.alpha, 1, "fade off")
 
 -- Toggles.
 ns.Command("soulbound")
-Equal(soulbound.BindMark.icon.shown, false, "soulbound marks off")
-Equal(boe.BindMark.icon.shown, true, "boe still on")
+Equal(Marks.Of(soulbound).icon.shown, false, "soulbound marks off")
+Equal(Marks.Of(boe).icon.shown, true, "boe still on")
 ns.Command("soulbound")
 ns.Command("fade")
 ns.Command("off")
-Equal(soulbound.BindMark.icon.shown, false, "off hides marks")
+Equal(Marks.Of(soulbound).icon.shown, false, "off hides marks")
 Equal(soulbound.alpha, 1, "off undoes fade")
 ns.Command("on")
-Equal(soulbound.BindMark.icon.shown, true, "on again")
+Equal(Marks.Of(soulbound).icon.shown, true, "on again")
 Equal(soulbound.alpha, 0.35, "fade again")
 ns.Command("help")
 Equal(M.printed[#M.printed]:find("/bm settings") ~= nil, true, "help lists commands")
@@ -256,13 +266,13 @@ Equal(M.printed[#M.printed]:find("full game restart") ~= nil, true, "no Options.
 ns.Command("fade")
 local later = BagnonButton(Link(99), false)
 later:UpdateBorder()
-Equal(later.BindMark, nil, "unloaded: nothing yet")
+Equal(Marks.Of(later), nil, "unloaded: nothing yet")
 Equal(type(M.timer), "function", "retry queued")
 M.items[Link(99)] = 2
 local timer = M.timer
 M.timer = nil
 timer()
-Equal(later.BindMark.state, "boe", "marked after load")
+Equal(Marks.Of(later).state, "boe", "marked after load")
 
 -- Blizzard Mainline bags: hook each container frame's UpdateItems.
 local itemButton = M.Frame(37)
@@ -274,21 +284,18 @@ function container:EnumerateValidItems()
     local done = false
     return function() if not done then done = true return 1, itemButton end end
 end
-_G.ContainerFrameUtil_EnumerateContainerFrames = function()
-    local done = false
-    return function() if not done then done = true return 1, container end end
-end
+_G.ContainerFrameContainer = { ContainerFrames = { container } }
 Equal(ns.HookBlizzard(), "mainline", "mainline hook")
 M.container["1:3"] = { hyperlink = Link(1), isBound = true }
 container:UpdateItems()
-Equal(itemButton.BindMark.state, "soulbound", "blizzard soulbound")
+Equal(Marks.Of(itemButton).state, "soulbound", "blizzard soulbound")
 ns.Command("fade")
 Equal(itemButton.alpha, 0.35, "blizzard faded")
 ns.Command("fade")
 Equal(itemButton.alpha, 1, "blizzard restored")
 ns.Command("trading red")
 OnEvent(nil, "MAIL_SHOW")
-Equal(itemButton.BindMark.wash.shown, true, "blizzard washed at mail")
+Equal(Marks.Of(itemButton).wash.shown, true, "blizzard washed at mail")
 OnEvent(nil, "MAIL_CLOSED")
 
 -- Blocked actions blamed on BindMark are recorded, others ignored; /bm status shows the last one.

@@ -97,7 +97,7 @@ end
 -- addon's update from our own code (a timer, an event) taints whatever it writes on the secure item
 -- button, and the game then blocks using that item and blames BindMark.
 local function RefreshBagnonButton(button)
-    local mark = button.BindMark
+    local mark = Marks.Of(button)
     ns.Decorate(button, BagnonItem(button), mark and mark.baseAlpha or button:GetAlpha())
 end
 
@@ -134,7 +134,9 @@ end
 local function UpdateMainlineFrame(frame)
     if type(frame.EnumerateValidItems) ~= "function" then return end
     for _, button in frame:EnumerateValidItems() do
-        local bag = type(button.GetBagID) == "function" and button:GetBagID()
+        local ok, bag = false, nil
+        if type(button.GetBagID) == "function" then ok, bag = pcall(button.GetBagID, button) end
+        bag = ok and type(bag) == "number" and bag or nil
         local slot = button:GetID()
         if bag and slot and not isSecret(bag) then UpdateBlizzardButton(button, bag, slot) end
     end
@@ -158,9 +160,12 @@ local function UpdateClassicFrame(frame)
     end
 end
 
+-- Mainline bag frames are read straight from their list, never through a Blizzard helper: calling the
+-- game's code from ours can leave what it stores tainted (the bank's setup was blocked that way).
 function ns.HookBlizzard()
-    if type(ContainerFrameUtil_EnumerateContainerFrames) == "function" then
-        for _, container in ContainerFrameUtil_EnumerateContainerFrames() do HookMainlineFrame(container) end
+    local list = type(_G.ContainerFrameContainer) == "table" and _G.ContainerFrameContainer.ContainerFrames
+    if type(list) == "table" then
+        for _, container in ipairs(list) do HookMainlineFrame(container) end
         HookMainlineFrame(_G.ContainerFrameCombinedBags)
         return "mainline"
     elseif type(ContainerFrame_Update) == "function" then
@@ -243,11 +248,11 @@ pcall(events.RegisterEvent, events, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
 local function BlockedStack()
     if type(debugstack) ~= "function" then return nil end
     local lines = {}
-    for line in debugstack(3, 20, 0):gmatch("[^\n]+") do
+    for line in debugstack(3, 30, 0):gmatch("[^\n]+") do
         if not line:find("RecordBlocked") and not line:find("BlockedStack") then
             lines[#lines + 1] = line:gsub("^%s+", ""):gsub("Interface[/\\]AddOns[/\\]", "")
         end
-        if #lines >= 8 then break end
+        if #lines >= 16 then break end
     end
     return #lines > 0 and table.concat(lines, " | ") or nil
 end

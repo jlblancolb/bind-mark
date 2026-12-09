@@ -25,6 +25,7 @@ _G.CreateFrame = function(kind, _, _, template)
 end
 
 local ns = M.Load({ "Bind.lua", "Marks.lua", "BindMark.lua", "Options.lua" })
+local Marks = ns.Marks
 local OnEvent = ns.eventFrame.scripts.OnEvent
 OnEvent(nil, "ADDON_LOADED", "BindMark")
 Equal(M.category.name, "BindMark", "page registered")
@@ -52,24 +53,24 @@ Equal(checks[3].checked, true, "soulbound checked")
 -- Preview samples: frames whose BindMark was created by Marks.Apply.
 local samples = {}
 for _, frame in ipairs(frames) do
-    if frame.BindMark then samples[#samples + 1] = frame end
+    if Marks.Of(frame) then samples[#samples + 1] = frame end
 end
 Equal(#samples, 4, "four marked samples (the tradeable one stays plain)")
-Equal(samples[1].BindMark.state, "soulbound", "soulbound sample")
-Equal(samples[1].BindMark.wash.shown, false, "plain soulbound: no wash")
-Equal(samples[4].BindMark.wash.shown, true, "mailbox sample washed")
+Equal(Marks.Of(samples[1]).state, "soulbound", "soulbound sample")
+Equal(Marks.Of(samples[1]).wash.shown, false, "plain soulbound: no wash")
+Equal(Marks.Of(samples[4]).wash.shown, true, "mailbox sample washed")
 
 -- Clicking a choice changes the setting and the preview.
 Button("Lock"):Click()
 Equal(BindMarkDB.icon, "lock", "icon set from page")
 Equal(Button("Lock").highlight, true, "lock highlighted")
 Equal(Button("Sparkle").highlight, false, "sparkle unhighlighted")
-Equal(samples[1].BindMark.icon.file, "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", "preview follows")
+Equal(Marks.Of(samples[1]).icon.file, "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", "preview follows")
 Button("Pulsing glow"):Click()
-Equal(samples[1].BindMark.pulse.playing, true, "preview pulses")
+Equal(Marks.Of(samples[1]).pulse.playing, true, "preview pulses")
 Button("Fade"):Click()
 Equal(samples[4].alpha, 0.35, "mailbox sample faded")
-Equal(samples[4].BindMark.wash.shown, false, "fade only: no wash")
+Equal(Marks.Of(samples[4]).wash.shown, false, "fade only: no wash")
 Equal(samples[1].alpha, 1, "plain sample not faded")
 
 -- Checkboxes: top-level and settings.show keys.
@@ -105,6 +106,6 @@ Equal(opened, 42, "compartment opens")
 BindMark_OnAddonCompartmentClick(nil, "RightButton")
 Equal(BindMarkDB.enabled, false, "compartment turns off")
 Equal(checks[1].checked, false, "page follows")
-Equal(samples[1].BindMark.icon.shown, false, "preview off too")
+Equal(Marks.Of(samples[1]).icon.shown, false, "preview off too")
 
 print("options: ok")
