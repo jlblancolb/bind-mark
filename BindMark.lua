@@ -237,6 +237,21 @@ for event in pairs(TRADING_EVENTS) do pcall(events.RegisterEvent, events, event)
 pcall(events.RegisterEvent, events, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
 pcall(events.RegisterEvent, events, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
 
+-- The event fires inside the blocked call, so the call stack names the code that made it; the game itself
+-- only says "UNKNOWN()" for a function with no global name. Keeps the lines that matter: ours, and the
+-- game's line that made the call.
+local function BlockedStack()
+    if type(debugstack) ~= "function" then return nil end
+    local lines = {}
+    for line in debugstack(3, 20, 0):gmatch("[^\n]+") do
+        if not line:find("RecordBlocked") and not line:find("BlockedStack") then
+            lines[#lines + 1] = line:gsub("^%s+", ""):gsub("Interface[/\\]AddOns[/\\]", "")
+        end
+        if #lines >= 8 then break end
+    end
+    return #lines > 0 and table.concat(lines, " | ") or nil
+end
+
 -- Keeps the last few actions the game blocked and blamed on BindMark, for /bm status and bug reports.
 function ns.RecordBlocked(event, action)
     if not settings then return end
@@ -248,6 +263,8 @@ function ns.RecordBlocked(event, action)
         event == "ADDON_ACTION_FORBIDDEN" and "forbidden" or "blocked", tostring(action),
         InCombatLockdown and InCombatLockdown() and " in combat" or "",
         #open > 0 and (" at " .. table.concat(open, ", ")) or ""))
+    local stack = BlockedStack()
+    if stack then list[1] = list[1] .. " :: " .. stack end
     while #list > 10 do table.remove(list) end
 end
 

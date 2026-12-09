@@ -297,6 +297,16 @@ OnEvent(nil, "ADDON_ACTION_BLOCKED", "OtherAddon", "CastSpell")
 Equal(BindMarkDB.blocked, nil, "other addons ignored")
 OnEvent(nil, "ADDON_ACTION_FORBIDDEN", "BindMark", "UseContainerItem()")
 Equal(BindMarkDB.blocked[1]:find("forbidden UseContainerItem%(%) in combat") ~= nil, true, "recorded")
+-- With debugstack, the call stack is kept (minus our own recorder lines and the AddOns prefix).
+_G.debugstack = function()
+    return "Interface/AddOns/BindMark/BindMark.lua:300: in function 'RecordBlocked'\n"
+        .. "    Interface/AddOns/BindMark/Marks.lua:150: in function 'Apply'\n"
+        .. "    Interface/AddOns/BindMark/BindMark.lua:70: in function 'Decorate'\n"
+end
+OnEvent(nil, "ADDON_ACTION_FORBIDDEN", "BindMark", "UNKNOWN()")
+Equal(BindMarkDB.blocked[1]:find(":: BindMark/Marks.lua:150: in function 'Apply' | BindMark/BindMark.lua:70", 1, true) ~= nil,
+    true, "stack recorded")
+_G.debugstack = nil
 for _ = 1, 12 do OnEvent(nil, "ADDON_ACTION_BLOCKED", "BindMark", "x") end
 Equal(#BindMarkDB.blocked, 10, "keeps the last ten")
 ns.Command("status")
