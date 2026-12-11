@@ -90,6 +90,7 @@ Colours: soulbound violet (0.68, 0.42, 1.00), was red, BoE/BoU gold (1.00, 0.80,
 - [ ] **Confirm at the bank and over a few sessions** (maintainer); if a block comes back, read the stack again
   Polestar practices to consider (from its source): write nothing into Blizzard/button tables (keep marks in a weak side table), make frames with no parent then SetParent (gamepad UI hooks CreateFrame), slash commands taint with the gamepad UI
 - [ ] **Confirm the mailbox fix in-game** (maintainer; if it still stays, `/bm status` after closing shows which window BindMark thinks is open), then tag `v0.1.0` and publish the GitHub release
+- [x] **GitHub issue forms:** bug report and feature request, same layout in all four addons (2026-12-11)
 - [ ] **Logo and description:** `media/icon.svg` → 512/400 px PNGs (a few candidates to pick from), `media/curseforge-description.md`
 - [ ] **Screenshots:** settings page with the preview, Bagnon bags with marks, bags at the mailbox with the red wash (maintainer takes them, agent crops)
 - [ ] **CurseForge project:** create it, then add the GitHub webhook to `curseforge.com/api/projects/<id>/package` with the same account API token as the other addons (maintainer)

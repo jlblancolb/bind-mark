@@ -1,0 +1,37 @@
+name: Bug report
+description: Report an item marked wrong, display problems, or Lua errors.
+labels: []
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the item's name, the mark it had, and the mark it should have.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include where you saw it (bags, bank, mailbox, Auction House, trade) and whether you were in combat.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: WoW client and addon versions
+      placeholder: WoW Forever 1.60.1; BindMark 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Settings and other addons
+      description: Include the output of `/bm status` and your bag addon (Bagnon, Blizzard bags, or another).
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Lua errors or screenshots
+      description: Optional. A screenshot of the item's tooltip together with its mark helps most. Remove personal details, account information, and private chat first.
